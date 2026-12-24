@@ -94,6 +94,10 @@ export function createRooms(io) {
       return true;
     },
 
+    sendToReceivers(shareId, event) {
+      for (const receiverId of rooms.get(shareId)?.receivers ?? []) io.to(receiverId).emit(event);
+    },
+
     /** Tell every receiver the share is over and forget it. */
     close(shareId) {
       const room = rooms.get(shareId);

@@ -24,7 +24,7 @@ function report(name, passed, advice = '') {
   );
 }
 
-/** Always over IPv4, so that every service sees this computer at the same address. */
+/** Always over IPv4, so that every service sees the same kind of address. */
 function get(url, headers = {}) {
   const client = url.startsWith('https:') ? https : http;
   return new Promise((resolve, reject) => {
@@ -45,16 +45,27 @@ function get(url, headers = {}) {
 const hashIp = (ip) =>
   Buffer.from(createHash('sha256').update(ip).digest('hex').slice(0, 12)).toString('base64');
 
+/** Some networks switch between several public addresses, so ask a few times at once. */
+async function findMyAddresses() {
+  const traces = await Promise.all(
+    Array.from({ length: 12 }, () => get('https://www.cloudflare.com/cdn-cgi/trace')),
+  );
+  return new Set(traces.map(({ body }) => /^ip=(.+)$/m.exec(body)?.[1]));
+}
+
 async function checkProxies() {
-  const trace = await get('https://www.cloudflare.com/cdn-cgi/trace');
-  const myIp = /^ip=(.+)$/m.exec(trace.body)?.[1];
+  const myAddresses = await findMyAddresses();
   const { headers } = await get(`${api}/api/stats`, { 'X-Forwarded-For': FAKE_IP });
   const seen = /pk=:([^:]+):/.exec(headers['ratelimit-policy'])?.[1];
   let advice = 'The API sees a proxy instead of you. Raise TRUSTED_PROXIES by 1 and try again.';
   if (seen === hashIp(FAKE_IP)) {
     advice = 'The API believed a made-up address. Lower TRUSTED_PROXIES by 1 and try again.';
   }
-  report('Rate limits use the real visitor address', seen === hashIp(myIp), advice);
+  report(
+    'Rate limits use the real visitor address',
+    [...myAddresses].map(hashIp).includes(seen),
+    advice,
+  );
 }
 
 function connectSocket(origin) {

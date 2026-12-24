@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ScanWarning } from '@/features/ai/ScanWarning';
+import { useLocalScan } from '@/features/ai/use-local-scan';
 import { About } from '@/features/send/About';
 import { Crossing } from '@/features/send/Crossing';
 import { FileList } from '@/features/send/FileList';
@@ -68,6 +70,7 @@ export function SendPage() {
   const [hasShared, setHasShared] = useState(false);
   const dragging = useFileDrop(!controller, files.add);
   const hasFiles = files.items.length > 0;
+  const warnings = useLocalScan(files.items);
 
   // Leaving this page ends the share.
   useEffect(() => () => controller?.stop(), [controller]);
@@ -84,12 +87,20 @@ export function SendPage() {
       <title>Droply: send files browser to browser</title>
       <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         {controller ? (
-          <SharePanel controller={controller} onStop={() => setController(null)} />
+          <SharePanel
+            controller={controller}
+            files={files.items}
+            warnings={warnings}
+            onStop={() => setController(null)}
+          />
         ) : (
           <Intro files={files} focusHeading={hasShared} onShare={share} />
         )}
         {hasFiles ? (
-          <FileList items={files.items} onRemove={controller ? undefined : files.remove} />
+          <div className="min-w-0">
+            <FileList items={files.items} onRemove={controller ? undefined : files.remove} />
+            <ScanWarning warnings={warnings} />
+          </div>
         ) : (
           <Crossing />
         )}

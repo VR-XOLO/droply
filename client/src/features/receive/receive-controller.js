@@ -1,5 +1,6 @@
 import { ERROR_CODES, EVENTS, LIMITS } from '@droply/shared';
-import { CLIENT_ERRORS, getShare } from '@/lib/api';
+import { applyNames, openDescription } from '@/features/ai/description';
+import { CLIENT_ERRORS, getAiResult, getShare } from '@/lib/api';
 import { wakeServer } from '@/lib/server-status';
 import { createSocket, emitRequest } from '@/lib/socket';
 import { createStore } from '@/lib/store';
@@ -22,6 +23,7 @@ export function createReceiveController({ shareId, linkKey }) {
     status: 'connecting',
     errorCode: null,
     share: null,
+    description: null, // written with AI and approved by the sender
     files: [],
     downloads: {}, // file id -> state
     batch: null, // everything being downloaded, added up
@@ -30,6 +32,7 @@ export function createReceiveController({ shareId, linkKey }) {
   const store = createStore(initial);
   let attempt = null; // everything that belongs to the current try
   let choosing = false;
+  let originalFiles = [];
   let pending = {};
   let flushTimer = null;
 
@@ -77,6 +80,18 @@ export function createReceiveController({ shareId, linkKey }) {
     store.set({ status: 'stopped', errorCode: CLIENT_ERRORS.connectionFailed });
   }
 
+  /** An extra: if it is missing or cannot be read, the files still work. */
+  async function loadDescription(current) {
+    try {
+      const { data } = await getAiResult(shareId);
+      const description = await openDescription(linkKey, data);
+      if (isOver(current)) return;
+      store.set({ description, files: applyNames(originalFiles, description) });
+    } catch {
+      // Keep whatever is already shown.
+    }
+  }
+
   function acceptOffer(current) {
     clearTimeout(current.offerTimer);
     current.receiver = null;
@@ -97,7 +112,11 @@ export function createReceiveController({ shareId, linkKey }) {
             // The file list decrypted correctly, so the key is right and the link works.
             current.live = true;
             current.peer.confirm();
-            store.set({ status: 'connected', files });
+            originalFiles = files;
+            store.set({
+              status: 'connected',
+              files: applyNames(files, store.get().description),
+            });
           },
           onDownload(fileId, download) {
             updateSoon({ downloads: { [fileId]: download } });
@@ -144,6 +163,7 @@ export function createReceiveController({ shareId, linkKey }) {
       const share = await getShare(shareId);
       if (isOver(current)) return;
       store.set({ share });
+      if (share.hasAiResult) loadDescription(current);
     } catch (error) {
       if (!isOver(current)) stop(error.code);
       return;
@@ -162,6 +182,9 @@ export function createReceiveController({ shareId, linkKey }) {
         acceptOffer(current);
       }
       current.peer?.handleSignal(signal);
+    });
+    socket.on(EVENTS.shareDescribed, () => {
+      if (!isOver(current)) loadDescription(current);
     });
     socket.on(EVENTS.shareClosed, () => {
       // If we are connected directly, that connection closing tells us when it is really over.

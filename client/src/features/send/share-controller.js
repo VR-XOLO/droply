@@ -1,5 +1,7 @@
 import { ERROR_CODES, EVENTS } from '@droply/shared';
-import { closeShare, createShare, recordTransfer } from '@/lib/api';
+import { sealDescription } from '@/features/ai/description';
+import { suggest } from '@/features/ai/suggest';
+import { closeShare, createShare, recordTransfer, saveAiResult } from '@/lib/api';
 import { wakeServer } from '@/lib/server-status';
 import { createSocket, emitRequest } from '@/lib/socket';
 import { createStore } from '@/lib/store';
@@ -24,7 +26,13 @@ const SHARE_OVER = [
  * receiver status: connecting | connected | failed | left
  */
 export function createShareController(files) {
-  const store = createStore({ status: 'creating', link: null, receivers: [], errorCode: null });
+  const store = createStore({
+    status: 'creating',
+    link: null,
+    receivers: [],
+    errorCode: null,
+    aiAvailable: false,
+  });
   const linkKey = generateLinkKey();
   const connections = new Map(); // receiverId -> { peer, sender, leftServer }
   let share = null;
@@ -175,6 +183,7 @@ export function createShareController(files) {
           fileCount: files.length,
           totalBytes: files.reduce((total, { file }) => total + file.size, 0),
         });
+        store.set({ aiAvailable: Boolean(share.aiAvailable) });
         if (stopped) closeShare(share.shareId, share.hostToken).catch(() => {});
         else openSocket();
       } catch (error) {
@@ -186,6 +195,13 @@ export function createShareController(files) {
     },
     /** Stop sending to one person. They stay connected and can ask again. */
     cancel: (id) => connections.get(id)?.sender?.cancel(),
+    /** Ask Gemini about these files. This sends them to our server and to Google. */
+    suggest: (chosen, signal) => suggest(share, chosen, signal),
+    /** Show receivers a description. It is encrypted before it leaves the browser. */
+    async describe(description) {
+      const data = await sealDescription(linkKey, description);
+      await saveAiResult(share.shareId, share.hostToken, data);
+    },
     stop() {
       if (stopped) return;
       stopped = true;

@@ -23,6 +23,11 @@ const envSchema = z.object({
     })
     // Without a name, MongoDB silently uses a database called "test".
     .regex(/^[^:]+:\/\/[^/]+\/[^/?]+/, 'must include a database name, such as /droply'),
+  // AI is optional. Without a key the feature is switched off.
+  GEMINI_API_KEY: z.string().trim().default(''),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
+  // Requests to Gemini per UTC day, for everyone together. 0 switches AI off.
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
   CLIENT_ORIGIN: z
     .string({ error: 'is required' })
     .transform((value) => value.split(',').map((origin) => origin.trim()))
@@ -49,11 +54,18 @@ export function readConfig(env = process.env) {
     );
   }
   const { NODE_ENV, PORT, TRUSTED_PROXIES, MONGODB_URI, CLIENT_ORIGIN } = result.data;
+  const { GEMINI_API_KEY, GEMINI_MODEL, AI_DAILY_LIMIT } = result.data;
   return Object.freeze({
     isProduction: NODE_ENV === 'production',
     port: PORT,
     trustedProxies: TRUSTED_PROXIES,
     mongoUri: MONGODB_URI,
     clientOrigins: CLIENT_ORIGIN,
+    ai: Object.freeze({
+      enabled: GEMINI_API_KEY !== '' && AI_DAILY_LIMIT > 0,
+      apiKey: GEMINI_API_KEY,
+      model: GEMINI_MODEL,
+      dailyLimit: AI_DAILY_LIMIT,
+    }),
   });
 }

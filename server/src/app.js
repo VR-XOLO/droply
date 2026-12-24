@@ -1,6 +1,9 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import { analyzeFilesRoute } from './features/ai/analyze-files/route.js';
+import { getResultRoute } from './features/ai/get-result/route.js';
+import { saveResultRoute } from './features/ai/save-result/route.js';
 import { getHealthRoute } from './features/health/get-health/route.js';
 import { closeShareRoute } from './features/shares/close-share/route.js';
 import { createShareRoute } from './features/shares/create-share/route.js';
@@ -30,13 +33,17 @@ export function createApp({ config, rooms }) {
   // Before the limiter: the hosting platform calls this often to check the server is up.
   app.use('/api', getHealthRoute);
   app.use('/api', limitRequests('api'));
+  // Before the JSON parser: this route reads much larger bodies, after its own checks.
+  app.use('/api', analyzeFilesRoute({ config }));
   app.use(express.json({ limit: '16kb' }));
 
-  app.use('/api', createShareRoute);
+  app.use('/api', createShareRoute({ config }));
   app.use('/api', getShareRoute);
   app.use('/api', closeShareRoute({ rooms }));
   app.use('/api', recordTransferRoute);
   app.use('/api', getStatsRoute);
+  app.use('/api', saveResultRoute({ rooms }));
+  app.use('/api', getResultRoute);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

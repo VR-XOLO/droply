@@ -8,6 +8,7 @@ export const CLIENT_ERRORS = Object.freeze({
   disconnected: 'DISCONNECTED',
   badKey: 'BAD_KEY',
   protocol: 'PROTOCOL_ERROR',
+  fileUnreadable: 'FILE_UNREADABLE',
 });
 
 export class DroplyError extends Error {
@@ -46,5 +47,10 @@ export const closeShare = (shareId, hostToken) =>
   request('DELETE', `/shares/${shareId}`, { hostToken });
 export const recordTransfer = (shareId, hostToken, bytes) =>
   request('POST', `/shares/${shareId}/transfers`, { hostToken, body: { bytes } });
+export const analyzeFiles = (shareId, hostToken, files, signal) =>
+  request('POST', `/shares/${shareId}/ai/analyze`, { hostToken, body: { files }, signal });
+export const saveAiResult = (shareId, hostToken, data) =>
+  request('PUT', `/shares/${shareId}/ai/result`, { hostToken, body: { data } });
+export const getAiResult = (shareId) => request('GET', `/shares/${shareId}/ai/result`);
 export const getStats = () => request('GET', '/stats');
 export const getHealth = (signal) => request('GET', '/health', { signal });

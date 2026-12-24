@@ -11,6 +11,8 @@ const HTTP_LIMITS = {
   api: { limit: 300, windowMs: MINUTE },
   createShare: { limit: 30, windowMs: 10 * MINUTE },
   recordTransfer: { limit: 120, windowMs: 10 * MINUTE },
+  analyzeFiles: { limit: 10, windowMs: 10 * MINUTE },
+  saveResult: { limit: 30, windowMs: 10 * MINUTE },
 };
 const SOCKET_CONNECTIONS = { limit: 120, windowMs: MINUTE };
 const MAX_OPEN_SOCKETS = 60;

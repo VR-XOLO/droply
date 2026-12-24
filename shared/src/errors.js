@@ -10,6 +10,10 @@ export const ERROR_CODES = Object.freeze({
   receiverNotFound: 'RECEIVER_NOT_FOUND',
   hostTokenInvalid: 'HOST_TOKEN_INVALID',
   rateLimited: 'RATE_LIMITED',
+  aiUnavailable: 'AI_UNAVAILABLE',
+  aiBusy: 'AI_BUSY',
+  aiLimitReached: 'AI_LIMIT_REACHED',
+  aiFailed: 'AI_FAILED',
   badRequest: 'BAD_REQUEST',
   internal: 'INTERNAL_ERROR',
 });

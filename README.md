@@ -14,7 +14,9 @@ Inspired by [ToffeeShare](https://toffeeshare.com/).
 - A SHA-256 check on every file, and damaged files are thrown away
 - Live progress, speed, cancel and retry for each person
 - QR code, light and dark themes, and full keyboard use
-- No accounts, and no files or file names on the server
+- Optional AI descriptions: Gemini suggests a title, summary, tags and clearer file names, and the sender approves them
+- A warning about passwords, keys, card and ID numbers in text files, checked in the browser
+- No accounts, and no files or file names stored on the server
 
 ## How it works
 
@@ -46,6 +48,7 @@ The API only introduces the two browsers. After that it can restart without inte
 | Client | React, Vite, Tailwind, shadcn/ui |
 | Server | Node, Express, Socket.IO, Zod, MongoDB with Mongoose |
 | Transfer | WebRTC data channels, Web Crypto (HKDF, AES-GCM), hash-wasm, File System Access API |
+| AI | Gemini through Google's JavaScript SDK, optional |
 | Hosting | Vercel, Render and MongoDB Atlas |
 
 ## Design choices
@@ -55,6 +58,8 @@ The API only introduces the two browsers. After that it can restart without inte
 **Encryption on top of WebRTC.** WebRTC already encrypts, but it trusts the server that introduces the browsers. Encrypting again with a key from the link means a dishonest server could not read the files. Each connection gets fresh keys, and any changed, repeated or reordered frame ends the transfer.
 
 **Flow control in both directions.** The sender watches its own send buffer and also waits for the receiver to confirm what it has written. Without the second part, a slow disk would fill the receiver's memory. In testing on one computer, a 2.2 GB file streamed to disk with steady memory use.
+
+**AI only when asked.** Sending a file to an AI service breaks the promise that only two browsers see it. So AI is off for every share until the sender picks files and sends them. The server holds them in memory, passes them to Gemini and forgets them. Nothing reaches receivers until the sender approves it, and the approved text is encrypted with the link key before it is stored. A file can contain text meant to mislead the AI, so answers are checked against a schema, trimmed and shown as plain text.
 
 **Vertical slices on the server.** Each feature folder holds its own route, validation and logic, such as `create-share` or `relay-signal`. Adding a feature rarely touches another one.
 
@@ -66,6 +71,7 @@ The API only introduces the two browsers. After that it can restart without inte
 - An interrupted file starts again from the beginning.
 - Anyone with the full link can download, so share it like a password.
 - Both people can see each other's IP address, as in a video call.
+- AI reads PDFs, PNG, JPEG and WebP images and text, up to 5 files and 10 MB per request. On Gemini's free plan Google may use and read what is sent.
 - Thousands of small files are slow over long distances, because they are sent one at a time.
 
 ## Run it locally
@@ -85,6 +91,8 @@ You need Node 20.19 to 24 and a free [MongoDB Atlas](https://www.mongodb.com/atl
    ```
 
 3. In `server/.env`, set `MONGODB_URI` to your Atlas connection string. Keep the database name `/droply`. In Atlas, create a database user and allow your IP address.
+
+   To try the AI features, also set `GEMINI_API_KEY` with a key from [Google AI Studio](https://aistudio.google.com/apikey). Everything else works without it.
 
 4. Start the client and the API together:
 

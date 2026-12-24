@@ -30,6 +30,46 @@ export function randomSalt() {
   return crypto.getRandomValues(new Uint8Array(SALT_BYTES));
 }
 
+/** Encrypt some text with the link key, for storing on the server. */
+export async function sealText(linkKey, text) {
+  const salt = randomSalt();
+  const key = await deriveTextKey(linkKey, salt, 'encrypt');
+  const plain = new TextEncoder().encode(text);
+  // The salt is new every time, so each key encrypts only one text.
+  const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: createNonce(0) }, key, plain);
+  const bytes = new Uint8Array(SALT_BYTES + sealed.byteLength);
+  bytes.set(salt, 0);
+  bytes.set(new Uint8Array(sealed), SALT_BYTES);
+  return toBase64Url(bytes);
+}
+
+/** Rejects if the key is wrong or the text was changed. */
+export async function openText(linkKey, data) {
+  const bytes = fromBase64Url(data);
+  const key = await deriveTextKey(linkKey, bytes.subarray(0, SALT_BYTES), 'decrypt');
+  const sealed = bytes.subarray(SALT_BYTES);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: createNonce(0) }, key, sealed);
+  return new TextDecoder().decode(plain);
+}
+
+async function deriveTextKey(linkKey, salt, usage) {
+  const secret = await crypto.subtle.importKey('raw', fromBase64Url(linkKey), 'HKDF', false, [
+    'deriveKey',
+  ]);
+  return crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt,
+      info: new TextEncoder().encode('droply v2 description'),
+    },
+    secret,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    [usage],
+  );
+}
+
 function createNonce(counter) {
   const nonce = new Uint8Array(12);
   new DataView(nonce.buffer).setBigUint64(4, BigInt(counter));

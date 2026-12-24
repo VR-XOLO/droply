@@ -5,6 +5,8 @@ import { MessagePage } from '@/app/MessagePage';
 import { Button } from '@/components/ui/button';
 import { WakingNotice } from '@/components/WakingNotice';
 import { WindowCard } from '@/components/WindowCard';
+import { DescriptionCard } from '@/features/ai/DescriptionCard';
+import { isEmptyDescription } from '@/features/ai/description';
 import { DownloadAll } from '@/features/receive/DownloadAll';
 import { DownloadItem } from '@/features/receive/DownloadItem';
 import { MemoryWarning } from '@/features/receive/MemoryWarning';
@@ -37,7 +39,7 @@ function Problem({ code, onRetry }) {
 
 function Receive({ shareId, linkKey }) {
   const [controller] = useState(() => createReceiveController({ shareId, linkKey }));
-  const { status, errorCode, share, files, downloads, batch, zipStatus } = useStore(
+  const { status, errorCode, share, description, files, downloads, batch, zipStatus } = useStore(
     controller.store,
   );
   const [largeFiles, setLargeFiles] = useState(null); // waiting for a yes to the memory warning
@@ -88,6 +90,7 @@ function Receive({ shareId, linkKey }) {
       <span role="status" className="sr-only">
         {connected ? 'Connected. Your files are ready.' : ''}
       </span>
+      {description && !isEmptyDescription(description) && <DescriptionCard {...description} />}
       {files.length > 1 && (
         <DownloadAll
           files={files}

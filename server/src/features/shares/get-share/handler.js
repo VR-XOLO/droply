@@ -1,6 +1,14 @@
-import { findOpenShare } from '../share.model.js';
+import { findOpenShare, Share } from '../share.model.js';
 
 export async function getShare(shareId) {
   const { status, fileCount, totalBytes, expiresAt } = await findOpenShare(shareId);
-  return { shareId, status, fileCount, totalBytes, expiresAt: expiresAt.toISOString() };
+  const hasAiResult = Boolean(await Share.exists({ shareId, aiResult: { $exists: true } }));
+  return {
+    shareId,
+    status,
+    fileCount,
+    totalBytes,
+    expiresAt: expiresAt.toISOString(),
+    hasAiResult,
+  };
 }

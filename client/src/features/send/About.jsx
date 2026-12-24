@@ -101,6 +101,11 @@ export function About() {
           </WindowCard>
         </div>
         <p className="mt-4 max-w-[70ch] text-muted-foreground">
+          There is one exception, and only if you ask for it. Suggest with AI sends the files you
+          pick to Google Gemini through our server. We don’t keep them, and the description you
+          approve is encrypted before we store it.
+        </p>
+        <p className="mt-4 max-w-[70ch] text-muted-foreground">
           To connect directly, your browser and theirs learn each other’s IP address, as in a video
           call. Public servers run by Google and Cloudflare see your IP address to help find a
           route.

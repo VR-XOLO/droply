@@ -1,6 +1,7 @@
 import { ERROR_CODES, LIMITS } from '@droply/shared';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { AiPanel } from '@/features/ai/AiPanel';
 import { ReceiverList } from '@/features/send/ReceiverList';
 import { ShareLink } from '@/features/send/ShareLink';
 import { WakingNotice } from '@/components/WakingNotice';
@@ -21,8 +22,8 @@ function CreateFailed({ errorCode }) {
 }
 
 /** Shown once a link has been requested. The parent keeps the controller. */
-export function SharePanel({ controller, onStop }) {
-  const { status, link, receivers, errorCode } = useStore(controller.store);
+export function SharePanel({ controller, files, warnings, onStop }) {
+  const { status, link, receivers, errorCode, aiAvailable } = useStore(controller.store);
   const live = status === 'live' || status === 'reconnecting';
   const present = receivers.filter((receiver) => receiver.status !== 'left').length;
 
@@ -104,7 +105,8 @@ export function SharePanel({ controller, onStop }) {
           Everyone shares your upload speed, so it is slower with more people.
         </p>
       )}
-      <Button variant="outline" className="mt-6" onClick={onStop}>
+      {aiAvailable && <AiPanel controller={controller} files={files} warnings={warnings} />}
+      <Button variant="outline" className="mt-10" onClick={onStop}>
         Stop sharing
       </Button>
     </div>

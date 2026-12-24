@@ -7,8 +7,9 @@ The site and the API each need the other's address, so pick the Vercel project n
 ## 1. API on Render
 
 1. In the Render dashboard, choose **New**, then **Blueprint**, and select the repository.
-2. Render asks for three values:
+2. Render asks for these values:
    - `TRUSTED_PROXIES`: start with `2`. Step 4 checks it.
+   - `GEMINI_API_KEY`: optional, see step 5. Leave it empty for now.
    - `MONGODB_URI`: your Atlas connection string, including `/droply`. Use a separate database user for production.
    - `CLIENT_ORIGIN`: `https://droply-send.vercel.app`, with no slash at the end.
 3. Create it. The first deploy fails until step 2 below is done, because Atlas refuses unknown addresses.
@@ -43,6 +44,27 @@ It changes nothing and says how to fix whatever is wrong. It calls Cloudflare to
 **`TRUSTED_PROXIES` will probably need adjusting.** Render does not document how many proxies sit in front of a service. If the number is too low, all visitors share one rate limit. If it is too high, anyone can dodge the limit. Change it on Render as the check suggests, and repeat until it passes.
 
 Then send a file between two different networks, for example a computer on Wi-Fi and a phone on mobile data.
+
+## 5. Turn on AI descriptions (optional)
+
+1. Create a key at https://aistudio.google.com/apikey.
+2. On Render, open the service, then **Environment**, and add `GEMINI_API_KEY`. A service created before this setting existed does not ask for it, so add it by hand.
+3. Save and wait for the new deploy. New shares now offer **Suggest with AI**.
+
+Remove the key, or set `AI_DAILY_LIMIT` to `0`, to switch it off. Sharing is not affected.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The model to use |
+| `AI_DAILY_LIMIT` | `100` | Requests a day, for everyone together |
+
+Google's terms as checked on 2026-12-24 ([terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing)):
+
+- On the free plan Google may use what is sent to improve its products, and people may read it. The site says so before anything is sent. On a paid plan it does not.
+- Only the paid plan may be offered to people in the European Economic Area, the UK or Switzerland. The site asks people to confirm they are elsewhere, but cannot check it.
+- Users must be 18 or older, and the service is meant for professional or business use, not consumer use. Read the terms before promoting a public site.
+
+If AI always fails, look for `Gemini request failed` in the Render log. Status 400 or 403 usually means a wrong key, 404 a wrong model name and 429 that Google's own limit was reached.
 
 ## Good to know
 

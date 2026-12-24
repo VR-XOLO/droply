@@ -14,6 +14,8 @@ const shareSchema = new mongoose.Schema(
     fileCount: { type: Number, required: true },
     totalBytes: { type: Number, required: true },
     expiresAt: { type: Date, required: true },
+    // Encrypted by the sender with the link key, which the server never sees.
+    aiResult: { type: String, select: false },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
@@ -59,5 +61,5 @@ export async function findOpenShareAsHost(shareId, hostToken) {
 }
 
 export async function markShareClosed(shareId) {
-  await Share.updateOne({ shareId }, { status: 'closed' });
+  await Share.updateOne({ shareId }, { status: 'closed', $unset: { aiResult: 1 } });
 }

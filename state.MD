@@ -3,8 +3,8 @@
 This file is the source of truth for the project. If code and this file disagree, fix one of them in the same change.
 
 - **Product:** peer-to-peer file sharing in the browser, inspired by ToffeeShare. "Droply" is a working name.
-- **Current phase:** Milestone 5 in progress. Everything is ready to deploy, but nothing is online yet.
-- **Next ticket:** SH-3 (needs the owner's GitHub, Render and Vercel accounts)
+- **Current phase:** Milestone 6 is built but not deployed. The v1 API is live on Render, and the v1 release check is still open.
+- **Next ticket:** SH-3, then SH-4 and SH-5
 - **Last updated:** 2026-12-24
 
 ## How to use this file
@@ -18,7 +18,7 @@ This file is the source of truth for the project. If code and this file disagree
 
 1. `npm install`
 2. Copy `server/.env.example` to `server/.env`
-3. Put your MongoDB Atlas connection string in `server/.env`, including the database name `/droply`. In Atlas, create a database user and allow your IP address under network access.
+3. Put your MongoDB Atlas connection string in `server/.env`, including the database name `/droply`. In Atlas, create a database user and allow your IP address under network access. Some office networks switch between several public addresses, and then each one has to be allowed.
 4. `npm run dev` starts the client on port 5173 and the API on port 4000
 
 Also: `npm run lint`, `npm run format`, `npm run build`. To put it online, follow `docs/DEPLOYMENT.md`.
@@ -61,7 +61,7 @@ Also: `npm run lint`, `npm run format`, `npm run build`. To put it online, follo
 | D16 | Sender drops | 30-second grace period to reconnect the socket, then the share closes | Default |
 | D17 | File names | Sent only over the encrypted peer channel, never to our server in v1 | Default |
 | D18 | AI results | Reviewed by the sender, then encrypted with the link key before saving | Default |
-| D19 | AI file limits | PDF, PNG, JPEG, WebP and text files, up to 10 MB each and 5 files per share | Default |
+| D19 | AI file limits | PDF, PNG, JPEG, WebP and text files, up to 5 files and 10 MB together per request | Default |
 
 "Default" rows were chosen without asking and are easy to change.
 
@@ -76,7 +76,7 @@ Also: `npm run lint`, `npm run format`, `npm run build`. To put it online, follo
                                    MongoDB   Gemini (v2, opt-in only)
 ```
 
-The API introduces the two browsers. In v1 it never receives file content, file names or the link key.
+The API introduces the two browsers. It never receives the link key. It sees file content and names only when the sender asks for AI, and does not store them.
 
 ### Stack
 
@@ -107,7 +107,7 @@ droply/
       send/                 file picking, share panel, receiver list
       receive/              file list, download, saving
       transfer/             WebRTC, protocol, encryption, hashing
-      ai/                   v2
+      ai/                   local scan, opt-in, review, description shown to receivers
     lib/                    API and socket clients
   server/src/
     app.js  sockets.js  server.js
@@ -126,8 +126,8 @@ droply/
       stats/
         record-transfer/
         get-stats/
-      ai/                   v2
-        analyze-files/
+      ai/
+        analyze-files/      route.js  handler.js  gemini.js
         save-result/
         get-result/
   shared/                   event names, limits, Zod schemas
@@ -144,11 +144,11 @@ droply/
 | `status` | `waiting` until the sender first connects, then `active`, then `closed` |
 | `fileCount`, `totalBytes` | Shown before connecting |
 | `createdAt`, `expiresAt` | TTL index removes records one day after `expiresAt`, so an old link says "expired" instead of "not found". Every read checks the expiry itself. |
-| `aiResult` | v2. Encrypted text, removed with the share. |
+| `aiResult` | The approved description, encrypted with the link key. Deleted when sharing stops. |
 
 Host token over HTTP: `Authorization: Bearer <token>`.
 
-**dailystats:** `_id` (the UTC date), `sharesCreated`, `transfersCompleted`, `bytesTransferred`. A transfer is one person's download, however many files it holds.
+**dailystats:** `_id` (the UTC date), `sharesCreated`, `transfersCompleted`, `bytesTransferred`, `aiRequests`. A transfer is one person's download, however many files it holds.
 
 Live connections are kept in server memory, so v1 runs as a **single server instance**. Scaling out would need a shared Socket.IO adapter.
 
@@ -157,14 +157,14 @@ Live connections are kept in server memory, so v1 runs as a **single server inst
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Health check, also wakes the server |
-| POST | `/api/shares` | Create a share, returns `shareId` and host token |
-| GET | `/api/shares/:id` | Status, file count, total size |
+| POST | `/api/shares` | Create a share, returns `shareId`, host token and `aiAvailable` |
+| GET | `/api/shares/:id` | Status, file count, total size, `hasAiResult` |
 | DELETE | `/api/shares/:id` | Close a share (host token) |
 | POST | `/api/shares/:id/transfers` | Record a completed transfer, `{ bytes }` (host token) |
 | GET | `/api/stats` | Public totals |
-| POST | `/api/shares/:id/ai/analyze` | v2: analyse files (host token) |
-| PUT | `/api/shares/:id/ai/result` | v2: save the encrypted result (host token) |
-| GET | `/api/shares/:id/ai/result` | v2: read the encrypted result |
+| POST | `/api/shares/:id/ai/analyze` | Ask Gemini about files, `{ files: [{ name, type, data }] }` with base64 data (host token) |
+| PUT | `/api/shares/:id/ai/result` | Save the encrypted description, `{ data }` (host token) |
+| GET | `/api/shares/:id/ai/result` | Read the encrypted description |
 
 ### Socket events
 
@@ -172,6 +172,7 @@ Live connections are kept in server memory, so v1 runs as a **single server inst
 |---|---|---|
 | `share:host` | sender to server | Attach or reattach with the host token |
 | `share:join` | receiver to server | Join. Refused if full, closed or expired. |
+| `share:described` | server to receivers | A description was saved, fetch it |
 | `receiver:joined`, `receiver:left` | server to sender | Start or clean up a peer connection |
 | `signal` | both ways | Relay offers, answers and ICE candidates between the sender and one receiver |
 | `share:closed` | server to receivers | The sender left or closed the share |
@@ -185,6 +186,8 @@ Client events are answered with `{ ok: true, data }` or `{ ok: false, error: { c
 | All API requests, except the health check | 300 a minute |
 | Creating shares | 30 per 10 minutes |
 | Recording transfers | 120 per 10 minutes |
+| Asking for AI suggestions | 10 per 10 minutes, 3 at once for the whole server, 100 a day for everyone |
+| Saving a description | 30 per 10 minutes |
 | New socket connections | 120 a minute, 60 open at once |
 | Events on one socket | 300 per 10 seconds |
 
@@ -299,21 +302,21 @@ Each download has its own id, so files are sent one at a time in the order reque
 
 ### Milestone 6: v2 AI
 
-- [ ] **BE-11 Analyze files.** Accept files in memory only, enforce D19 limits, call Gemini, validate structured output. Return summaries, sensitive findings, title, names and tags. *Needs SH-4.*
+- [x] **BE-11 Analyze files.** Accept files in memory only, enforce D19 limits, call Gemini, validate structured output. Return summaries, sensitive findings, title, names and tags. *Needs SH-4.*
   **Check:** no file is written to disk or MongoDB; content never appears in logs.
-- [ ] **BE-12 Save and get result.** Store only encrypted text, removed with the share. *Needs BE-11.*
+- [x] **BE-12 Save and get result.** Store only encrypted text, removed with the share. *Needs BE-11.*
   **Check:** the stored value is unreadable in MongoDB.
-- [ ] **BE-13 AI limits.** Per-client rate limit, daily budget and an off switch. *Needs BE-11.*
+- [x] **BE-13 AI limits.** Per-client rate limit, daily budget and an off switch. *Needs BE-11.*
   **Check:** when AI is off or over budget, normal sharing still works.
-- [ ] **FE-14 Local sensitive data scan.** Pattern checks for keys, passwords and ID numbers in text files, run in the browser. Never blocks sharing. *Needs SH-4.*
+- [x] **FE-14 Local sensitive data scan.** Pattern checks for keys, passwords and ID numbers in text files, run in the browser. Never blocks sharing. *Needs SH-4.*
   **Check:** a sample `.env` file triggers a warning with no network request.
-- [ ] **FE-15 AI opt-in.** Off by default. Names the files that will be sent and to whom. Runs after the local scan so the sender is warned first. *Needs BE-11, FE-14.*
+- [x] **FE-15 AI opt-in.** Off by default. Names the files that will be sent and to whom. Runs after the local scan so the sender is warned first. *Needs BE-11, FE-14.*
   **Check:** without opting in, no request reaches the AI routes.
-- [ ] **FE-16 Review suggestions.** Sender edits or accepts the title, names, tags and summary, then the result is encrypted and saved. *Needs FE-15, BE-12.*
+- [x] **FE-16 Review suggestions.** Sender edits or accepts the title, names, tags and summary, then the result is encrypted and saved. *Needs FE-15, BE-12.*
   **Check:** rejected suggestions never reach the receiver.
-- [ ] **FE-17 Receiver summary.** Show title, tags and summary before download, labelled as AI-generated and rendered as plain text. *Needs FE-16.*
+- [x] **FE-17 Receiver summary.** Show title, tags and summary before download, labelled as AI-generated and rendered as plain text. *Needs FE-16.*
   **Check:** HTML inside a summary is not executed.
-- [ ] **SH-5 v2 release.** Update the README and privacy text, then deploy. *Needs BE-13, FE-17.*
+- [~] **SH-5 v2 release.** README, privacy text and deployment guide are updated. Not deployed. Update the README and privacy text, then deploy. *Needs BE-13, FE-17.*
   **Check:** section 5 passes again with AI on and off.
 
 ### Optional, later
@@ -349,7 +352,10 @@ Each download has its own id, so files are sent one at a time in the order reque
 | Encryption and streaming APIs need HTTPS outside `localhost` | Use an HTTPS tunnel for phone testing |
 | Anyone with the full link can download | Explain it in the UI; the sender can close the share at any time |
 | Scripts on the page could read the link key | No third-party analytics or scripts |
-| Gemini may keep or use submitted content, depending on the plan | Check current terms before BE-11 and match the opt-in text to them |
+| On Gemini's free plan Google may use and read what is sent (terms checked 2026-12-24) | The opt-in text says so. Requests ask Google not to store them (`store: false`), which does not change the free plan's terms. |
+| Gemini's free plan may not be offered in the EEA, UK or Switzerland, and its terms exclude consumer use | People confirm their age and region before sending, which cannot be verified. Use the paid plan before promoting the site. |
+| The local scan only knows common patterns | The warning says it can miss things |
+| `@google/genai` 3 needs Node 22, so version 2 is used | Upgrade when development moves to Node 22 or later |
 | Files may contain text that tries to steer Gemini | Treat output as untrusted, validate it, and have the sender review it |
 | No automated tests | Manual checks per ticket; reconsider for the encryption and protocol modules |
 
@@ -357,6 +363,10 @@ Each download has its own id, so files are sent one at a time in the order reque
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Milestone 6 built before the v1 release check, at the owner's request. |
+| 2026-12-24 | D19 changed from 10 MB per file to 10 MB per request, because Google caps a request at 20 MB and the free server has little memory. |
+| 2026-12-24 | Approved file names are applied in the receiver's browser, as the original names are already part of the transfer. |
+| 2026-12-24 | Descriptions are deleted when sharing stops, and the sender can remove one earlier. |
 | 2026-12-24 | Initial scope and architecture agreed |
 | 2026-12-24 | Milestone 1 built. React Router 7 chosen because development uses Node 20. |
 | 2026-12-24 | `vercel.json` moved into `client/`, because Vercel imports that folder as the project root. |

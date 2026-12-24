@@ -25,6 +25,9 @@ services:
       # TRUSTED_PROXIES starts as a guess. docs/DEPLOYMENT.md explains how to check it.
       - key: TRUSTED_PROXIES
         sync: false
+      # Optional. AI descriptions stay off without a key.
+      - key: GEMINI_API_KEY
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: CLIENT_ORIGIN
