@@ -1,0 +1,15 @@
+export const ERROR_CODES = Object.freeze({
+  validation: 'VALIDATION_FAILED',
+  notFound: 'NOT_FOUND',
+  shareNotFound: 'SHARE_NOT_FOUND',
+  shareExpired: 'SHARE_EXPIRED',
+  shareClosed: 'SHARE_CLOSED',
+  shareFull: 'SHARE_FULL',
+  hostOffline: 'SHARE_HOST_OFFLINE',
+  notInShare: 'NOT_IN_SHARE',
+  receiverNotFound: 'RECEIVER_NOT_FOUND',
+  hostTokenInvalid: 'HOST_TOKEN_INVALID',
+  rateLimited: 'RATE_LIMITED',
+  badRequest: 'BAD_REQUEST',
+  internal: 'INTERNAL_ERROR',
+});

@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/instrument-sans';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Petrol ink on cool mist, with one hot colour kept for the thing being sent. */
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #e6eff1;
+  --foreground: #0a2a33;
+  --card: #f5fafb;
+  --card-foreground: #0a2a33;
+  --popover: #f5fafb;
+  --popover-foreground: #0a2a33;
+  --primary: #ff6b45;
+  --primary-foreground: #0a2a33;
+  --secondary: #d3e2e6;
+  --secondary-foreground: #0a2a33;
+  --muted: #d3e2e6;
+  --muted-foreground: #3f5f68;
+  --accent: #d3e2e6;
+  --accent-foreground: #0a2a33;
+  --destructive: #b3261e;
+  --border: #b4cbd1;
+  --input: #7c99a1;
+  --ring: #0f6b80;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #07212a;
+  --foreground: #e3f0f2;
+  --card: #0d2e39;
+  --card-foreground: #e3f0f2;
+  --popover: #0d2e39;
+  --popover-foreground: #e3f0f2;
+  --primary: #ff7d5a;
+  --primary-foreground: #07212a;
+  --secondary: #143b47;
+  --secondary-foreground: #e3f0f2;
+  --muted: #143b47;
+  --muted-foreground: #a0bcc4;
+  --accent: #143b47;
+  --accent-foreground: #e3f0f2;
+  --destructive: #ff8a80;
+  --border: #23505d;
+  --input: #5b838f;
+  --ring: #6cc5d9;
+}
+
+@theme inline {
+  --font-sans: 'Instrument Sans Variable', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display text-balance;
+  }
+}
+
+/* The drop crosses from one browser window to the other. */
+@keyframes cross {
+  0%,
+  8% {
+    transform: translateX(0);
+  }
+  60%,
+  100% {
+    transform: translateX(212px);
+  }
+}
+
+.crossing-drop {
+  animation: cross 3.6s cubic-bezier(0.65, 0, 0.2, 1) infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crossing-drop {
+    animation: none;
+    transform: translateX(106px);
+  }
+}
