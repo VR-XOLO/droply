@@ -1,13 +1,14 @@
 # Deploying Droply
 
-The site runs on Vercel, the API on Render and the database on MongoDB Atlas. Both hosts read their settings from `vercel.json` and `render.yaml`. You need a GitHub repository with this code, and accounts on all three services.
+The site runs on Vercel, the API on Render and the database on MongoDB Atlas. Both hosts read their settings from `client/vercel.json` and `render.yaml`. You need a GitHub repository with this code, and accounts on all three services.
 
 The site and the API each need the other's address, so pick the Vercel project name first. This guide uses `droply-send` and `droply-send-api`.
 
 ## 1. API on Render
 
 1. In the Render dashboard, choose **New**, then **Blueprint**, and select the repository.
-2. Render asks for two values:
+2. Render asks for three values:
+   - `TRUSTED_PROXIES`: start with `2`. Step 4 checks it.
    - `MONGODB_URI`: your Atlas connection string, including `/droply`. Use a separate database user for production.
    - `CLIENT_ORIGIN`: `https://droply-send.vercel.app`, with no slash at the end.
 3. Create it. The first deploy fails until step 2 below is done, because Atlas refuses unknown addresses.
@@ -24,7 +25,7 @@ Other Render customers in the same region share these ranges, so the database pa
 
 ## 3. Site on Vercel
 
-1. In Vercel, choose **Add New**, then **Project**, and import the repository. Leave the root directory as it is.
+1. In Vercel, choose **Add New**, then **Project**, and import the repository. If Vercel lists several applications, choose **client** only. The root directory must be `client`.
 2. Set the project name you chose for `CLIENT_ORIGIN`.
 3. Add the environment variable `VITE_API_URL` with the API address, for example `https://droply-send-api.onrender.com`.
 4. Deploy.
@@ -39,7 +40,7 @@ npm run check:deploy -- https://droply-send-api.onrender.com https://droply-send
 
 It changes nothing and says how to fix whatever is wrong. It calls Cloudflare to find your public IP address, which it compares with the one the API sees.
 
-**`TRUSTED_PROXIES` will probably need adjusting.** Render does not document how many proxies sit in front of a service. If the number is too low, all visitors share one rate limit. If it is too high, anyone can dodge the limit. Change it on Render as the check suggests, repeat until it passes, then put the same number in `render.yaml`.
+**`TRUSTED_PROXIES` will probably need adjusting.** Render does not document how many proxies sit in front of a service. If the number is too low, all visitors share one rate limit. If it is too high, anyone can dodge the limit. Change it on Render as the check suggests, and repeat until it passes.
 
 Then send a file between two different networks, for example a computer on Wi-Fi and a phone on mobile data.
 

@@ -96,9 +96,10 @@ Each backend slice owns its route, validation, logic and database access. Slices
 ```
 droply/
   state.MD  README.md
-  vercel.json  render.yaml  .node-version
+  render.yaml  .node-version
   docs/                     deployment guide, demo
   scripts/check-deploy.mjs  checks a live deployment
+  client/vercel.json        site hosting
   client/src/
     app/                    router, layout, providers
     components/ui/          shadcn components
@@ -190,7 +191,7 @@ Client events are answered with `{ ok: true, data }` or `{ ok: false, error: { c
 - IPv6 addresses are grouped by /56 network. Counts are in memory and reset when the server restarts.
 - `TRUSTED_PROXIES` says how many proxies add to `X-Forwarded-For`. `npm run check:deploy` tells whether it is right.
 - Sockets are only accepted from the site's own origin, because browsers do not apply CORS to them.
-- The site's content security policy is built into the page by `client/vite.config.js`, as it needs the API address. Other headers are in `vercel.json`.
+- The site's content security policy is built into the page by `client/vite.config.js`, as it needs the API address. Other headers are in `client/vercel.json`.
 - Logs hold route patterns, never real URLs, addresses or tokens.
 
 ### Transfer protocol
@@ -340,7 +341,7 @@ Each download has its own id, so files are sent one at a time in the order reque
 | Public totals come from senders' browsers, so they can be inflated | Sizes are capped at the share's size and requests are rate limited |
 | Firefox: files arrived correctly in both directions, but automated runs connected unreliably, also without Droply's code. Safari not tested. | Check both by hand in the release checklist |
 | The real save and folder windows cannot be driven by a script; tests replaced only those windows | Check by hand in the release checklist |
-| Render does not document how many proxies it puts in front of a service, so `TRUSTED_PROXIES` in `render.yaml` is a first guess | Run `npm run check:deploy` after the first deploy and correct it |
+| Render does not document how many proxies it puts in front of a service, so `TRUSTED_PROXIES` starts as a guess | Run `npm run check:deploy` after the first deploy and correct it |
 | Browsers may load styles from the page itself (`style-src 'unsafe-inline'`), which the dialog component needs | Accepted. Scripts have no such exception. |
 | Render's free tier may sleep when idle | The site wakes it on arrival and explains a long wait. Free plan: sleeps after 15 quiet minutes, 750 hours a month (checked 2026-12-24). |
 | Some networks block direct connections | Accepted for v1. Show the FE-18 message. Add TURN (BE-8) if it affects real users or demos. |
@@ -358,6 +359,7 @@ Each download has its own id, so files are sent one at a time in the order reque
 |---|---|
 | 2026-12-24 | Initial scope and architecture agreed |
 | 2026-12-24 | Milestone 1 built. React Router 7 chosen because development uses Node 20. |
+| 2026-12-24 | `vercel.json` moved into `client/`, because Vercel imports that folder as the project root. |
 | 2026-12-24 | BE-10 built. Hosting runs on Node 24. Render region set to Singapore, the closest to the Atlas cluster in Mumbai. |
 | 2026-12-24 | Milestone 4 built. Daily stats live in `platform/`, because creating a share and recording a transfer both update them. |
 | 2026-12-24 | A person who loses both the server and the direct connection is shown as left after about 5 seconds, instead of waiting for WebRTC to give up. |
