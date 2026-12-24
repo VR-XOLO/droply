@@ -2,6 +2,10 @@
 
 Send files straight from your browser to someone else's. Pick files or folders, share a link, and the data travels directly between the two browsers, encrypted with a key our server never sees.
 
+**Try it:** https://droply-psi.vercel.app
+
+The first visit can take a minute while the free server wakes up.
+
 ![Two browser windows. The left one shares a folder and a video, and the right one downloads and verifies them.](docs/demo.gif)
 
 Inspired by [ToffeeShare](https://toffeeshare.com/).

@@ -3,8 +3,8 @@
 This file is the source of truth for the project. If code and this file disagree, fix one of them in the same change.
 
 - **Product:** peer-to-peer file sharing in the browser, inspired by ToffeeShare. "Droply" is a working name.
-- **Current phase:** Milestone 6 is built but not deployed. The v1 API is live on Render, and the v1 release check is still open.
-- **Next ticket:** SH-3, then SH-4 and SH-5
+- **Current phase:** v1 and v2 are live at https://droply-psi.vercel.app (API: https://droply-send-api.onrender.com). The manual release check is still open.
+- **Next ticket:** SH-3 check between two networks, then the rest of section 5 for SH-4 and SH-5
 - **Last updated:** 2026-12-24
 
 ## How to use this file
@@ -295,7 +295,7 @@ Each download has its own id, so files are sent one at a time in the order reque
 
 - [x] **BE-10 Hardening.** Rate limits, security headers, payload limits, and logs without IP addresses or tokens. *Needs BE-2 to BE-7, BE-9.*
   **Check:** repeated share creation is throttled.
-- [~] **SH-3 Deployment.** Config, guide, checker and waking message are done. The deployment itself is not. Vercel, Render and Atlas, production env vars, client route rewrites, "waking the server" message. *Needs milestone 4, BE-10.*
+- [~] **SH-3 Deployment.** Deployed, and `npm run check:deploy` passes. Two browsers on one computer exchanged a 30 MB file through the live site. Still to check: two different networks. Vercel, Render and Atlas, production env vars, client route rewrites, "waking the server" message. *Needs milestone 4, BE-10.*
   **Check:** transfer between two different networks over HTTPS.
 - [~] **SH-4 v1 release check and README.** README is written. The release check is not done. Run section 5, then write the README with a diagram, demo GIF and design trade-offs. *Needs SH-3.*
   **Check:** someone new can run the project from the README.
@@ -316,7 +316,7 @@ Each download has its own id, so files are sent one at a time in the order reque
   **Check:** rejected suggestions never reach the receiver.
 - [x] **FE-17 Receiver summary.** Show title, tags and summary before download, labelled as AI-generated and rendered as plain text. *Needs FE-16.*
   **Check:** HTML inside a summary is not executed.
-- [~] **SH-5 v2 release.** README, privacy text and deployment guide are updated. Not deployed. Update the README and privacy text, then deploy. *Needs BE-13, FE-17.*
+- [~] **SH-5 v2 release.** Deployed, and a live AI request with real Gemini worked. Section 5 is not finished. Update the README and privacy text, then deploy. *Needs BE-13, FE-17.*
   **Check:** section 5 passes again with AI on and off.
 
 ### Optional, later
@@ -344,7 +344,7 @@ Each download has its own id, so files are sent one at a time in the order reque
 | Public totals come from senders' browsers, so they can be inflated | Sizes are capped at the share's size and requests are rate limited |
 | Firefox: files arrived correctly in both directions, but automated runs connected unreliably, also without Droply's code. Safari not tested. | Check both by hand in the release checklist |
 | The real save and folder windows cannot be driven by a script; tests replaced only those windows | Check by hand in the release checklist |
-| Render does not document how many proxies it puts in front of a service, so `TRUSTED_PROXIES` starts as a guess | Run `npm run check:deploy` after the first deploy and correct it |
+| Render does not document how many proxies it puts in front of a service, and could change it | The live value passed `npm run check:deploy` on 2026-12-24. Run it again after hosting changes. |
 | Browsers may load styles from the page itself (`style-src 'unsafe-inline'`), which the dialog component needs | Accepted. Scripts have no such exception. |
 | Render's free tier may sleep when idle | The site wakes it on arrival and explains a long wait. Free plan: sleeps after 15 quiet minutes, 750 hours a month (checked 2026-12-24). |
 | Some networks block direct connections | Accepted for v1. Show the FE-18 message. Add TURN (BE-8) if it affects real users or demos. |
@@ -363,6 +363,7 @@ Each download has its own id, so files are sent one at a time in the order reque
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | v1 and v2 deployed together. |
 | 2026-12-24 | Milestone 6 built before the v1 release check, at the owner's request. |
 | 2026-12-24 | D19 changed from 10 MB per file to 10 MB per request, because Google caps a request at 20 MB and the free server has little memory. |
 | 2026-12-24 | Approved file names are applied in the receiver's browser, as the original names are already part of the transfer. |
